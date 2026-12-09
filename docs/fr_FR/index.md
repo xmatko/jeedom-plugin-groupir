@@ -59,6 +59,8 @@ Donnez un **nom** à la commande : ce sera le nom de la commande du groupe. Ajou
 
 Le bouton **interrupteur** de l'en-tête active ou désactive une commande sans la supprimer. Une commande désactivée n'est plus calculée ni affichée dans le widget, et une commande action désactivée n'exécute plus rien. Sa commande Jeedom est conservée (historique, scénarios qui l'utilisent) et une commande info garde sa dernière valeur.
 
+Les **cases à cocher** permettent aussi de désactiver séparément une ligne info, une ligne scénario ou chaque action d'un équipement, sans les supprimer. Une ligne info ou scénario décochée ne compte plus dans les calculs ; une action ou un scénario décoché n'est plus exécuté. Les autres actions du même équipement ne sont pas modifiées. Enregistrez le groupe pour appliquer le changement.
+
 ![Commandes désactivées](images/disabled.png)
 
 ### Commande info

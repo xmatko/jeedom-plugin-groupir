@@ -59,6 +59,8 @@ Asigne un **nombre** al comando: será el nombre del comando del grupo. Después
 
 El botón **interruptor** del encabezado activa o desactiva un comando sin eliminarlo. Un comando desactivado ya no se calcula ni se muestra en el widget, y un comando acción desactivado ya no ejecuta nada. Su comando Jeedom se conserva (historial, escenarios que lo usan) y un comando info conserva su último valor.
 
+Las **casillas** también permiten desactivar por separado una línea info, una línea de escenario o cada acción de un equipo, sin eliminarlas. Una línea info o de escenario desmarcada no cuenta en los cálculos; una acción o un escenario desmarcado no se ejecuta. Las demás acciones del mismo equipo no se modifican. Guarde el grupo para aplicar el cambio.
+
 ![Comandos desactivados](images/disabled.png)
 
 ### Comando info

@@ -14,7 +14,7 @@ Ces commandes s'utilisent comme n'importe quelle commande Jeedom : scénarios, w
 - Calculs numériques : moyenne, plus haut, plus bas, somme, médiane ou nombre de correspondances, avec arrondi et unité reprise automatiquement
 - **Fraîcheur des données** : un équipement sans mise à jour récente (ex. sonde sans pile) ou en timeout est ignoré et signalé par un avertissement
 - Un même équipement peut revenir plusieurs fois dans une commande info (ex. température et humidité d'une même sonde)
-- Commandes activables / désactivables sans les supprimer
+- Commandes activables / désactivables sans les supprimer, ainsi que chaque ligne info ou scénario et chaque action individuelle
 - Commandes action enchaînant plusieurs actions par équipement (ex. On, Luminosité, Couleur), avec une pause optionnelle entre deux actions
 - Scénarios dans les groupes : état (actif, en cours...) pour les infos ; lancer, arrêter, activer, désactiver pour les actions
 - Widget dédié : valeur et état de chaque commande info, couleur actuelle des lumières, un bouton par commande action, mis à jour en direct

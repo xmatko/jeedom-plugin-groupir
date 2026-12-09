@@ -433,6 +433,15 @@ a.groupir-linked-item > i {
 #grouptab .gr-state-action.gr-hide-value .gr-row.gr-member {
   grid-template-columns: minmax(120px, 1fr) minmax(140px, 1.3fr) minmax(140px, 1.3fr) 44px 64px;
 }
+#grouptab .gr-step-command {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+#grouptab .gr-step-command .gr-pick {
+  flex: 1 1 auto;
+}
 #grouptab .gr-steps {
   grid-column: 3 / 6;
   display: grid;
@@ -568,6 +577,46 @@ a.groupir-linked-item > i {
   position: absolute;
   left: 5px;
   top: 10px;
+}
+/* Les cases restent utilisables même lorsque leur ligne ou action est atténuée. */
+#grouptab .gr-enable {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  cursor: pointer;
+}
+#grouptab .gr-enable input[type=checkbox] {
+  position: relative;
+  top: 0;
+  left: 0;
+  width: auto;
+  margin: 0;
+}
+#grouptab .gr-member-enable {
+  position: absolute;
+  left: 22px;
+  top: 10px;
+}
+#grouptab .gr-row.gr-member.gr-has-enable,
+#grouptab .gr-state-action .gr-row.gr-member {
+  padding-left: 46px;
+}
+#grouptab .gr-state-info .gr-members-head,
+#grouptab .gr-state-action .gr-members-head {
+  padding-left: 49px;
+}
+/* Position horizontale du membre, hauteur automatique propre à chaque action. */
+#grouptab .gr-step-enable {
+  position: absolute;
+  left: 22px;
+  margin-top: 3px;
+}
+#grouptab .gr-member-disabled > :not(.gr-enable):not(.gr-row-drag),
+#grouptab .gr-step-disabled .gr-step-command > .gr-pick,
+#grouptab .gr-step-disabled > .gr-pick-test,
+#grouptab .gr-step-disabled > .gr-step-remove {
+  opacity: 0.5;
 }
 #grouptab .gr-sort-placeholder {
   margin-bottom: 4px;

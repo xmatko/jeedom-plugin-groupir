@@ -59,6 +59,8 @@ Give the command a **name**: it becomes the name of the group command. Then add 
 
 The **toggle** button in the header enables or disables a command without deleting it. A disabled command is no longer computed or shown in the widget, and a disabled action command no longer executes anything. Its Jeedom command is kept (history, scenarios using it) and an info command keeps its last value.
 
+The **checkboxes** also let you disable an individual info line, scenario line or device action without deleting it. An unchecked info or scenario line is excluded from calculations; an unchecked action or scenario is not executed. Other actions on the same device are unaffected. Save the group to apply the change.
+
 ![Disabled commands](images/disabled.png)
 
 ### Info command

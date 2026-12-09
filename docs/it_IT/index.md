@@ -59,6 +59,8 @@ Assegnate un **nome** al comando: sarà il nome del comando del gruppo. Aggiunge
 
 Il pulsante **interruttore** nell'intestazione attiva o disattiva un comando senza eliminarlo. Un comando disattivato non viene più calcolato né mostrato nel widget, e un comando azione disattivato non esegue più nulla. Il suo comando Jeedom viene conservato (cronologia, scenari che lo usano) e un comando info mantiene il suo ultimo valore.
 
+Le **caselle** permettono anche di disattivare separatamente una riga info, una riga scenario o ogni azione di un dispositivo, senza eliminarle. Una riga info o scenario deselezionata non conta nei calcoli; un'azione o uno scenario deselezionato non viene eseguito. Le altre azioni dello stesso dispositivo non vengono modificate. Salvare il gruppo per applicare la modifica.
+
 ![Comandi disattivati](images/disabled.png)
 
 ### Comando info

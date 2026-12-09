@@ -570,12 +570,27 @@ function grMemberActions(_member) {
   return $.grep(list, function (a) { return a && init(a.action_id) != '' })
 }
 
+/* Les éléments enregistrés avant l'option sont activés par défaut. */
+function grItemEnabled(_item) {
+  return !_item || _item.enabled == null || _item.enabled == 1
+}
+
+function grEnableControl(_kind, _item) {
+  var isStep = _kind == 'step'
+  var title = isStep ? '{{Activer cette action}}' : '{{Activer cette ligne}}'
+  var input = $('<input type="checkbox">').addClass(isStep ? 'gr-step-enabled' : 'gr-member-enabled')
+    .prop('checked', grItemEnabled(_item)).attr('aria-label', title)
+  return $('<label class="gr-enable">').addClass(isStep ? 'gr-step-enable' : 'gr-member-enable').attr('title', title).append(input)
+}
+
 /* Ajoute une action (commande + valeur) à un équipement d'une commande action */
 function grAddStep(_row, _action) {
   _action = _action || {}
-  var step = $('<div class="gr-step">')
+  var step = $('<div class="gr-step">').toggleClass('gr-step-disabled', !grItemEnabled(_action))
   step.data('grName', init(_action.name)).data('grValue', init(_action.actionValue))
-  step.append(grPick($('<select class="grStepAttr form-control input-sm" data-l1key="action_id">'), 'cmd'))
+  var command = $('<div class="gr-step-command">').append(grEnableControl('step', _action))
+  command.append(grPick($('<select class="grStepAttr form-control input-sm" data-l1key="action_id">'), 'cmd'))
+  step.append(command)
   step.append('<div class="gr-pick-test"></div>')
   step.append('<div class="gr-step-remove"><span class="gr-step-drag" title="{{Glisser pour réordonner}}"><i class="fas fa-grip-vertical"></i></span><a class="btn btn-default btn-xs bt_grRemoveStep" title="{{Retirer cette action}}"><i class="fas fa-times"></i></a></div>')
   _row.find('.gr-step-add').before(step)
@@ -641,11 +656,15 @@ function grPick(_select, _filterFor) {
 function grAddMember(_state, _eqLogicId, _member) {
   _member = _member || {}
   _eqLogicId = String(init(_eqLogicId))
+  var isInfo = (_state.attr('data-type') != 'action')
   var row = $('<div class="gr-row gr-member">').attr('data-eqLogic_id', _eqLogicId)
   row.append('<span class="gr-row-drag" title="{{Glisser pour réordonner}}"><i class="fas fa-grip-vertical"></i></span>')
+  if (isInfo) {
+    row.addClass('gr-has-enable').toggleClass('gr-member-disabled', !grItemEnabled(_member))
+    row.append(grEnableControl('member', _member))
+  }
   row.append(grPick($('<select class="form-control input-sm gr-obj">'), 'obj'))
   row.append(grPick($('<select class="grMemberAttr form-control input-sm" data-l1key="eqLogic_id">'), 'eq'))
-  var isInfo = (_state.attr('data-type') != 'action')
   if (isInfo) {
     row.append(grPick($('<select class="grMemberAttr form-control input-sm" data-l1key="info_id">'), 'cmd'))
     var test = $('<div class="gr-pick-test">')
@@ -792,7 +811,7 @@ function grRefreshMemberMatch(_row) {
   var expected = $.trim(String(field.val() || ''))
   var match = null
   // Valeur vide ou référence à une commande (#123#) : non évaluable ici, ni vert ni rouge
-  if (info && expected !== '' && !/^#\d+#$/.test(expected) && init(info.value) !== '') {
+  if (!_row.hasClass('gr-member-disabled') && info && expected !== '' && !/^#\d+#$/.test(expected) && init(info.value) !== '') {
     match = grCompare(info.value, init(_row.find('.grMemberAttr[data-l1key=operator]').val(), '=='), expected)
   }
   // Coche verte à droite du champ si la condition est remplie, rien sinon (apparition et disparition en fondu)
@@ -918,7 +937,7 @@ function grCollectState(_state) {
       var member = $(this).getValues('.grMemberAttr')[0]
       // Lignes incomplètes conservées : l'enregistrement indique alors laquelle corriger
       if ($(this).hasClass('gr-scen')) {
-        var scen = { type: 'scenario', scenario_id: init(member.scenario_id) }
+        var scen = { type: 'scenario', scenario_id: init(member.scenario_id), enabled: $(this).find('.gr-member-enabled').prop('checked') ? 1 : 0 }
         if (type == 'action') {
           scen.scenarioAction = init(member.scenarioAction, 'start')
         } else {
@@ -929,8 +948,12 @@ function grCollectState(_state) {
       }
       if (type == 'action') {
         member.actions = $(this).find('.gr-step').map(function () {
-          return $(this).getValues('.grStepAttr')[0]
+          var action = $(this).getValues('.grStepAttr')[0]
+          action.enabled = $(this).find('.gr-step-enabled').prop('checked') ? 1 : 0
+          return action
         }).get()
+      } else {
+        member.enabled = $(this).find('.gr-member-enabled').prop('checked') ? 1 : 0
       }
       item.members.push(member)
     })
@@ -1007,8 +1030,9 @@ function grScenRenderScenarios(_row, _current) {
 /* Ligne "scénario" d'une commande action : Groupe > Scénario > Lancer / Arrêter / Activer / Désactiver */
 function grAddScenarioMember(_state, _member) {
   _member = _member || {}
-  var row = $('<div class="gr-row gr-member gr-scen">')
+  var row = $('<div class="gr-row gr-member gr-scen gr-has-enable">').toggleClass('gr-member-disabled', !grItemEnabled(_member))
   row.append('<span class="gr-row-drag" title="{{Glisser pour réordonner}}"><i class="fas fa-grip-vertical"></i></span>')
+  row.append(grEnableControl('member', _member))
   row.append(grPick($('<select class="form-control input-sm gr-scen-group">'), 'sgroup'))
   row.append(grPick($('<select class="grMemberAttr form-control input-sm" data-l1key="scenario_id">'), 'scen'))
   var isInfo = (_state.attr('data-type') != 'action')
@@ -1038,7 +1062,7 @@ function grAddScenarioMember(_state, _member) {
 function grCloneScenarioMember(_row) {
   var state = _row.closest('.gr-state')
   var key = (state.attr('data-type') == 'action') ? 'scenarioAction' : 'scenarioState'
-  var member = { scenario_id: '' }
+  var member = { scenario_id: '', enabled: _row.find('.gr-member-enabled').prop('checked') ? 1 : 0 }
   member[key] = _row.find('.grMemberAttr[data-l1key=' + key + ']').val()
   var group = String(_row.find('.gr-scen-group').val() || '')
   var clone = grAddScenarioMember(state, member)
@@ -1216,7 +1240,7 @@ function grCmdKind(_cmd) {
 
 /* Type suggéré : autre si une ligne est du texte, numérique si une ligne est numérique, binaire si toutes le sont */
 function grSuggestedSubType(_state) {
-  var kinds = _state.find('.gr-member:not(.gr-scen)').map(function () {
+  var kinds = _state.find('.gr-member:not(.gr-scen):not(.gr-member-disabled)').map(function () {
     return grCmdKind($(this).find('.grMemberAttr[data-l1key=info_id] option:selected').data('item'))
   }).get().filter(function (k) { return k != '' })
   if (kinds.length == 0) {
@@ -1306,12 +1330,13 @@ function grCloneMember(_row) {
     template.info = grSelectedName(_row.find('.grMemberAttr[data-l1key=info_id]'))
     template.operator = _row.find('.grMemberAttr[data-l1key=operator]').val()
     template.value = _row.find('.grMemberAttr[data-l1key=value]').val()
+    template.enabled = _row.find('.gr-member-enabled').prop('checked') ? 1 : 0
   } else {
     template.steps = _row.find('.gr-step').map(function () {
-      return { name: grSelectedName($(this).find('.grStepAttr[data-l1key=action_id]')), actionValue: init($(this).find('.grStepAttr[data-l1key=actionValue]').val()) }
+      return { name: grSelectedName($(this).find('.grStepAttr[data-l1key=action_id]')), actionValue: init($(this).find('.grStepAttr[data-l1key=actionValue]').val()), enabled: $(this).find('.gr-step-enabled').prop('checked') ? 1 : 0 }
     }).get()
   }
-  var clone = grAddMember(state, '', { operator: template.operator, value: template.value })
+  var clone = grAddMember(state, '', { operator: template.operator, value: template.value, enabled: template.enabled })
   clone.insertAfter(_row)
   if (template.steps) {
     // Toutes les actions de la ligne d'origine, dans l'ordre (commande à retrouver sur le nouvel équipement)
@@ -1489,6 +1514,17 @@ $('#grouptab').off('change', '.grMemberAttr[data-l1key=info_id]').on('change', '
   var row = $(this).closest('.gr-member')
   grUpdateMemberHints(row)
   grRefreshSiblingInfos(row)
+})
+
+$('#grouptab').off('change.grEnable', '.gr-member-enabled, .gr-step-enabled').on('change.grEnable', '.gr-member-enabled, .gr-step-enabled', function () {
+  var input = $(this)
+  if (input.hasClass('gr-step-enabled')) {
+    input.closest('.gr-step').toggleClass('gr-step-disabled', !this.checked)
+  } else {
+    var row = input.closest('.gr-member').toggleClass('gr-member-disabled', !this.checked)
+    grRefreshMemberMatch(row)
+    grDetectSubType(row.closest('.gr-state'))
+  }
 })
 
 $('#grouptab').off('change', '.grStepAttr[data-l1key=action_id]').on('change', '.grStepAttr[data-l1key=action_id]', function () {

@@ -39,6 +39,8 @@
         "Ajoutez par exemple les commandes info \"on\" et \"off\", et les commandes action \"Allumer\" et \"Éteindre\".": "For example, add the info commands \"on\" and \"off\", and the action commands \"Turn on\" and \"Turn off\"."
     },
     "plugins/groupir/desktop/js/groupir.js": {
+        "Activer cette action": "Enable this action",
+        "Activer cette ligne": "Enable this line",
         "égal à": "equal to",
         "différent de": "different from",
         "supérieur à": "greater than",

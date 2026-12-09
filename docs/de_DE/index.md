@@ -59,6 +59,8 @@ Geben Sie dem Befehl einen **Namen**: Er wird zum Namen des Gruppenbefehls. Füg
 
 Der **Schalter** in der Kopfzeile aktiviert oder deaktiviert einen Befehl, ohne ihn zu löschen. Ein deaktivierter Befehl wird nicht mehr berechnet und nicht mehr im Widget angezeigt, und ein deaktivierter Aktionsbefehl führt nichts mehr aus. Sein Jeedom-Befehl bleibt erhalten (Historie, Szenarien, die ihn verwenden), und ein Infobefehl behält seinen letzten Wert.
 
+Mit den **Kontrollkästchen** lassen sich auch einzelne Infozeilen, Szenariozeilen oder Geräteaktionen deaktivieren, ohne sie zu löschen. Eine deaktivierte Info- oder Szenariozeile zählt nicht mehr bei Berechnungen; eine deaktivierte Aktion oder ein deaktiviertes Szenario wird nicht ausgeführt. Andere Aktionen desselben Geräts bleiben unverändert. Speichern Sie die Gruppe, um die Änderung anzuwenden.
+
 ![Deaktivierte Befehle](images/disabled.png)
 
 ### Info-Befehl

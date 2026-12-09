@@ -23,11 +23,11 @@ require_once __DIR__ . '/../../../../core/php/core.inc.php';
  *  - configuration.commands : commandes du groupe, chacune étant un sous-groupe d'équipements :
  *      type "info"   : {id, type, name, subType (binary | numeric | string), aggregate, decimals, staleCheck (0 | 1), staleDelay (minutes),
  *                       rule, ruleCount, valueTrue, valueFalse,
- *                       members: [{eqLogic_id, info_id, operator, value} | {type: "scenario", scenario_id, scenarioState}]}
+ *                       members: [{eqLogic_id, info_id, operator, value, enabled} | {type: "scenario", scenario_id, scenarioState, enabled}]}
  *                      => info "status::<id>" : valueTrue (défaut "ok") si la règle est respectée
  *                         (rule : "all" tous, "any" au moins un, "atleast" au moins ruleCount), sinon valueFalse (défaut "ko")
- *      type "action" : {id, type, name, pause (secondes entre deux actions), members: [{eqLogic_id, actions: [{action_id, actionValue}]}
- *                                                 | {type: "scenario", scenario_id, scenarioAction}]}
+ *      type "action" : {id, type, name, pause (secondes entre deux actions), members: [{eqLogic_id, actions: [{action_id, actionValue, enabled}]}
+ *                                                 | {type: "scenario", scenario_id, scenarioAction, enabled}]}
  *                      => action "action::<id>" : exécute les actions de chaque équipement, dans l'ordre
  *                         (ex. On, puis Luminosité 80, puis Couleur)
  */
@@ -150,7 +150,7 @@ class groupir extends eqLogic {
     return $this->getArrayConfiguration('commands');
   }
 
-  /** Une commande du groupe est-elle activée (option "enabled", activée par défaut) ? */
+  /** Une commande, une ligne info/scénario ou une action est-elle activée (oui par défaut) ? */
   public static function isCommandEnabled($_command) {
     return !isset($_command['enabled']) || $_command['enabled'] == 1;
   }
@@ -250,10 +250,10 @@ class groupir extends eqLogic {
         }
         if ($isAction) {
           $action = $member['scenarioAction'] ?? 'start';
-          $members[] = array('type' => 'scenario', 'scenario_id' => $scenario->getId(), 'scenarioAction' => in_array($action, array('start', 'stop', 'activate', 'deactivate')) ? $action : 'start');
+          $members[] = array('type' => 'scenario', 'scenario_id' => $scenario->getId(), 'scenarioAction' => in_array($action, array('start', 'stop', 'activate', 'deactivate')) ? $action : 'start', 'enabled' => self::isCommandEnabled($member) ? 1 : 0);
         } else {
           $state = $member['scenarioState'] ?? 'active';
-          $members[] = array('type' => 'scenario', 'scenario_id' => $scenario->getId(), 'scenarioState' => in_array($state, array('active', 'inactive', 'running', 'stopped')) ? $state : 'active');
+          $members[] = array('type' => 'scenario', 'scenario_id' => $scenario->getId(), 'scenarioState' => in_array($state, array('active', 'inactive', 'running', 'stopped')) ? $state : 'active', 'enabled' => self::isCommandEnabled($member) ? 1 : 0);
         }
         continue;
       }
@@ -281,6 +281,7 @@ class groupir extends eqLogic {
           'info_id' => $member['info_id'],
           'operator' => in_array($operator, array('==', '!=', '>', '>=', '<', '<=', 'contains', 'not_contains')) ? $operator : '==',
           'value' => (string) ($member['value'] ?? ''),
+          'enabled' => self::isCommandEnabled($member) ? 1 : 0,
         );
         continue;
       }
@@ -293,7 +294,7 @@ class groupir extends eqLogic {
       $actions = array();
       foreach (array_values($list) as $k => $action) {
         $this->checkMemberCmd($where . __('action', __FILE__) . ' ' . ($k + 1) . ' : ', $eqId, is_array($action) ? ($action['action_id'] ?? '') : '', 'action');
-        $actions[] = array('action_id' => $action['action_id'], 'actionValue' => (string) ($action['actionValue'] ?? ''));
+        $actions[] = array('action_id' => $action['action_id'], 'actionValue' => (string) ($action['actionValue'] ?? ''), 'enabled' => self::isCommandEnabled($action) ? 1 : 0);
       }
       if (count($actions) == 0) {
         throw new Exception($where . __('ajoutez au moins une commande action', __FILE__));
@@ -357,8 +358,14 @@ class groupir extends eqLogic {
       $colorCmds[$eqId] = $info->getId();
     }
     $this->setCache('colorCmds', $colorCmds);
+    $previous = $this->getCache('state', null);
     $this->setCache('state', null);
     $this->refreshState();
+    // Notifie aussi les widgets après une sauvegarde qui modifie les sous-commandes actives.
+    $state = $this->getCache('state', null);
+    if (is_array($previous) && is_array($state) && $state !== $previous) {
+      event::add('groupir::update', $this->widgetPayload($state));
+    }
     $this->updateListener();
   }
 
@@ -381,6 +388,9 @@ class groupir extends eqLogic {
       $expected = '';
       if (self::infoSubType($command) == 'numeric' && in_array(self::infoAggregate($command), self::VALUE_AGGREGATES)) {
         foreach ($command['members'] ?? array() as $member) {
+          if (!self::isCommandEnabled($member)) {
+            continue;
+          }
           $infoId = self::memberCmdId($member, 'info');
           $info = ($infoId === null) ? null : cmd::byId($infoId);
           $unit = is_object($info) ? trim((string) $info->getUnite()) : '';
@@ -440,7 +450,9 @@ class groupir extends eqLogic {
         continue;
       }
       foreach ($command['members'] ?? array() as $member) {
-        $candidates[] = self::memberCmdId($member, 'info');
+        if (self::isCommandEnabled($member)) {
+          $candidates[] = self::memberCmdId($member, 'info');
+        }
       }
     }
     // Infos couleur des lumières, affichées dans le widget
@@ -520,6 +532,9 @@ class groupir extends eqLogic {
     $stale = array();
     $staleDelay = self::staleDelay($_state);
     foreach ($_state['members'] ?? array() as $member) {
+      if (!self::isCommandEnabled($member)) {
+        continue;
+      }
       if (($member['type'] ?? '') == 'scenario') {
         $total++;
         $inState = $this->isScenarioInState($member['scenario_id'] ?? '', $member['scenarioState'] ?? 'active');
@@ -679,7 +694,7 @@ class groupir extends eqLogic {
         continue;
       }
       foreach ($command['members'] ?? array() as $member) {
-        if (($member['type'] ?? '') == 'scenario') {
+        if (($member['type'] ?? '') == 'scenario' && self::isCommandEnabled($member)) {
           return true;
         }
       }
@@ -690,8 +705,13 @@ class groupir extends eqLogic {
   /** Le groupe surveille-t-il la fraîcheur des données (une sonde muette n'émet plus d'événement) ? */
   private function hasStaleCheck() {
     foreach ($this->getActiveCommands() as $command) {
-      if (($command['type'] ?? 'info') != 'action' && self::staleDelay($command) > 0) {
-        return true;
+      if (($command['type'] ?? 'info') == 'action' || self::staleDelay($command) == 0) {
+        continue;
+      }
+      foreach ($command['members'] ?? array() as $member) {
+        if (self::isCommandEnabled($member) && ($member['type'] ?? '') != 'scenario' && self::memberCmdId($member, 'info') !== null) {
+          return true;
+        }
       }
     }
     return false;
@@ -761,16 +781,21 @@ class groupir extends eqLogic {
     $eqIds = array();
     $linked = array();
     foreach ($this->getActiveCommands() as $command) {
+      $isAction = ($command['type'] ?? 'info') == 'action';
       foreach ($command['members'] ?? array() as $member) {
+        $actions = $isAction ? self::memberActions($member) : array();
+        if ((!$isAction && !self::isCommandEnabled($member)) || ($isAction && count($actions) == 0)) {
+          continue;
+        }
         $eqId = $member['eqLogic_id'] ?? '';
         if (!is_numeric($eqId) || $eqId == $this->getId()) {
           continue;
         }
         $eqIds[$eqId] = true;
-        if (($command['type'] ?? 'info') != 'action' || isset($linked[$eqId])) {
+        if (!$isAction || isset($linked[$eqId])) {
           continue;
         }
-        foreach (self::memberActions($member) as $action) {
+        foreach ($actions as $action) {
           $actionCmd = cmd::byId($action['action_id']);
           if (!is_object($actionCmd) || $actionCmd->getSubType() != 'color' || !is_numeric($actionCmd->getValue())) {
             continue;
@@ -840,7 +865,7 @@ class groupir extends eqLogic {
   /** La commande info du groupe dépend-elle de l'info $_cmdId d'un équipement ? */
   private static function commandUsesCmd($_command, $_cmdId) {
     foreach ($_command['members'] ?? array() as $member) {
-      if ((string) self::memberCmdId($member, 'info') === (string) $_cmdId) {
+      if (self::isCommandEnabled($member) && (string) self::memberCmdId($member, 'info') === (string) $_cmdId) {
         return true;
       }
     }
@@ -973,14 +998,14 @@ class groupir extends eqLogic {
   }
 
   /**
-   * Actions d'un équipement d'une commande action, dans l'ordre : [{action_id, actionValue}].
+   * Actions activées d'un équipement d'une commande action, dans l'ordre : [{action_id, actionValue}].
    * Reprend l'ancien format (une seule action : action_id / actionValue sur l'équipement).
    */
   public static function memberActions($_member) {
     $list = (isset($_member['actions']) && is_array($_member['actions'])) ? $_member['actions'] : array($_member);
     $actions = array();
     foreach ($list as $action) {
-      if (is_array($action) && is_numeric($action['action_id'] ?? '')) {
+      if (is_array($action) && self::isCommandEnabled($action) && is_numeric($action['action_id'] ?? '')) {
         $actions[] = array('action_id' => $action['action_id'], 'actionValue' => (string) ($action['actionValue'] ?? ''));
       }
     }
@@ -1009,6 +1034,9 @@ class groupir extends eqLogic {
       };
       foreach ($command['members'] ?? array() as $member) {
         if (($member['type'] ?? '') == 'scenario') {
+          if (!self::isCommandEnabled($member)) {
+            continue;
+          }
           $wait();
           $this->runScenario($member['scenario_id'] ?? '', $member['scenarioAction'] ?? 'start');
           continue;
@@ -1064,7 +1092,7 @@ class groupir extends eqLogic {
         continue;
       }
       foreach ($command['members'] ?? array() as $member) {
-        if (($member['type'] ?? '') != 'scenario') {
+        if (($member['type'] ?? '') != 'scenario' || !self::isCommandEnabled($member)) {
           continue;
         }
         $scenario = scenario::byId($member['scenario_id'] ?? '');

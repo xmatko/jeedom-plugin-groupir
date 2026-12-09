@@ -39,6 +39,8 @@
         "Ajoutez par exemple les commandes info \"on\" et \"off\", et les commandes action \"Allumer\" et \"Éteindre\".": "Fügen Sie zum Beispiel die Info-Befehle \"on\" und \"off\" sowie die Aktionsbefehle \"Einschalten\" und \"Ausschalten\" hinzu."
     },
     "plugins/groupir/desktop/js/groupir.js": {
+        "Activer cette action": "Diese Aktion aktivieren",
+        "Activer cette ligne": "Diese Zeile aktivieren",
         "égal à": "gleich",
         "différent de": "ungleich",
         "supérieur à": "größer als",
